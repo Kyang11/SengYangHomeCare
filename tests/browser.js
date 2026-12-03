@@ -51,6 +51,7 @@ async function main() {
     const inserted = page.locator('.cms-template-card');
     await inserted.fill('Template edited and saved.');
     await inserted.click();
+    await page.getByRole('spinbutton', { name: 'Font size in pixels' }).fill('27.5');
     await page.locator('.cms-layout-corner').focus();
     await page.locator('.cms-layout-corner').press('ArrowDown');
     await page.locator('.cms-template-panel [data-close]').click();
@@ -62,6 +63,7 @@ async function main() {
     const visitor = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); const publicPage = await visitor.newPage();
     await publicPage.goto(base + '/index.html'); await publicPage.waitForFunction(() => document.querySelector('h1').textContent.includes('edited in the browser'));
     await publicPage.locator('.cms-template-card').waitFor();
+    assert.equal(await publicPage.locator('.cms-template-card').evaluate(el => getComputedStyle(el).fontSize), '27.5px');
     assert.equal(await publicPage.locator('.cms-template-card').textContent(), 'Template edited and saved.');
     assert.equal(await publicPage.locator('.cms-template-card').evaluate(el => el.classList.contains('cms-custom-layout')), true);
     assert.equal(await publicPage.locator('[data-media=logo]').first().getAttribute('alt'), 'Sample uploaded logo');

@@ -73,6 +73,7 @@ function cleanEntry(key, e) {
   const type = key.split(':')[0];
   if (type === 't' || type === 'b') {
     const out = { o: str(e.o), h: cleanHtml(e.h) };
+    if (Number.isFinite(e.fontSize) && e.fontSize >= 1 && e.fontSize <= 1000) out.fontSize = e.fontSize;
     if (e.layout && typeof e.layout === 'object') {
       const l = e.layout;
       if ([l.x, l.y, l.width, l.height].every(Number.isFinite)) out.layout = {

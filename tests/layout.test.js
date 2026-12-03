@@ -23,3 +23,11 @@ test('inserted templates save sanitized text and reject unsafe section values', 
   applyChanges(content, { index: { 'b:10': null } });
   assert.equal(content.pages.index, undefined);
 });
+
+test('custom font sizes preserve decimal values and reject CSS injection', () => {
+  const content = { pages: {} };
+  applyChanges(content, { index: { 't:0': { o: 'Text', h: 'Text', fontSize: 27.5 }, 't:1': { o: 'Text', h: 'Text', fontSize: 'url(evil)' }, 't:2': { o: 'Text', h: 'Text', fontSize: 0 } } });
+  assert.equal(content.pages.index['t:0'].fontSize, 27.5);
+  assert.equal(content.pages.index['t:1'].fontSize, undefined);
+  assert.equal(content.pages.index['t:2'].fontSize, undefined);
+});

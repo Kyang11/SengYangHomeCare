@@ -48,7 +48,7 @@
     var el = document.createElement('div'); el.className = 'cms-template cms-template-' + kind;
     el.innerHTML = entry ? entry.h : templateContent[kind];
     var container = host.querySelector('.container') || host; container.appendChild(el);
-    var item = { type: 'b', el: el, scope: page, key: key, orig: 'template', origHtml: templateContent[kind], template: kind, section: section, layout: entry && entry.layout };
+    var item = { type: 'b', el: el, scope: page, key: key, orig: 'template', origHtml: templateContent[kind], template: kind, section: section, fontSize: entry && entry.fontSize, layout: entry && entry.layout };
     add(item); applyLayout(item);
     if (editing) { el.contentEditable = 'true'; el.setAttribute('data-cms-t', ''); }
     if (!entry) { markDirty(item); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -83,6 +83,8 @@
   var layoutTools, layoutItem, layoutCorner;
   function applyLayout(item) {
     var el = item.el, l = item.layout;
+    el.classList.toggle('cms-custom-font', !!item.fontSize);
+    if (item.fontSize) el.style.setProperty('--box-font-size', item.fontSize + 'px'); else el.style.removeProperty('--box-font-size');
     el.classList.toggle('cms-custom-layout', !!l);
     ['x','y','width','height'].forEach(function (key) {
       var prop = '--box-' + key;
@@ -93,6 +95,15 @@
     layoutTools = document.createElement('div'); layoutTools.className = 'cms-layout-tools'; layoutTools.hidden = true;
     layoutTools.setAttribute('data-no-edit', '');
     layoutTools.innerHTML = '<button type="button" data-mode="move">Move</button><button type="button" data-mode="resize">Resize</button><button type="button" data-mode="reset">Reset size / position</button>';
+    var fontLabel = document.createElement('label'); fontLabel.textContent = 'Font size ';
+    var fontInput = document.createElement('input'); fontInput.type = 'number'; fontInput.min = '1'; fontInput.max = '1000'; fontInput.step = 'any'; fontInput.setAttribute('aria-label', 'Font size in pixels'); fontInput.title = 'Enter a size from 1 to 1000 pixels';
+    fontLabel.appendChild(fontInput); fontLabel.appendChild(document.createTextNode(' px')); layoutTools.appendChild(fontLabel);
+    var resetFont = document.createElement('button'); resetFont.type = 'button'; resetFont.textContent = 'Reset font'; layoutTools.appendChild(resetFont);
+    fontInput.oninput = function () {
+      if (!layoutItem || fontInput.value === '' || !fontInput.checkValidity()) return;
+      layoutItem.fontSize = Number(fontInput.value); applyLayout(layoutItem); markDirty(layoutItem); position();
+    };
+    resetFont.onclick = function () { if (layoutItem) { layoutItem.fontSize = null; applyLayout(layoutItem); markDirty(layoutItem); fontInput.value = parseFloat(getComputedStyle(layoutItem.el).fontSize); position(); } };
     document.body.appendChild(layoutTools);
     layoutCorner = document.createElement('button');
     layoutCorner.type = 'button'; layoutCorner.className = 'cms-layout-corner';
@@ -106,7 +117,7 @@
       var r = layoutItem.el.getBoundingClientRect();
       layoutCorner.style.left = (r.right - 12) + 'px';
       layoutCorner.style.top = (r.bottom - 12) + 'px';
-      layoutTools.style.left = Math.max(4, Math.min(innerWidth - 260, r.left)) + 'px';
+      layoutTools.style.left = Math.max(4, Math.min(innerWidth - layoutTools.offsetWidth - 4, r.left)) + 'px';
       layoutTools.style.top = Math.max(4, Math.min(innerHeight - 45, r.top - 40)) + 'px';
     }
     function current() {
@@ -122,9 +133,9 @@
     document.addEventListener('click', function (e) {
       if (!editing || e.target.closest('.cms-layout-tools,.cms-layout-corner,.cms-template-panel,.cms-bar')) return;
       var el = e.target.closest('[data-cms-t]'); layoutItem = el ? (find('t', el) || find('b', el)) : null;
-      layoutTools.hidden = !layoutItem; position();
+      layoutTools.hidden = !layoutItem; if (layoutItem) fontInput.value = layoutItem.fontSize || parseFloat(getComputedStyle(layoutItem.el).fontSize); position();
     });
-    Array.from(layoutTools.querySelectorAll('button')).concat(layoutCorner).forEach(function (button) {
+    Array.from(layoutTools.querySelectorAll('button[data-mode]')).concat(layoutCorner).forEach(function (button) {
       var mode = button.dataset.mode;
       button.title = mode === 'reset' ? 'Restore original size and position' : 'Drag, or use arrow keys (Shift for larger steps)';
       button.onpointerdown = function (e) {
@@ -228,7 +239,7 @@
     registry.forEach(function (item) {
       var e = (pages[item.scope] || {})[item.key];
       if (!e || e.o !== item.orig) return; // missing or stale
-      if ((item.type === 't' || item.type === 'b') && typeof e.h === 'string') { item.el.innerHTML = e.h; item.layout = e.layout || null; applyLayout(item); }
+      if ((item.type === 't' || item.type === 'b') && typeof e.h === 'string') { item.el.innerHTML = e.h; item.layout = e.layout || null; item.fontSize = e.fontSize || null; applyLayout(item); }
       if (item.type === 'i' && e.s) { item.el.src = e.s; if (e.alt) item.el.alt = e.alt; }
       if (item.type === 'a' && e.href) item.el.setAttribute('href', e.href);
     });
@@ -386,7 +397,7 @@
     var item = currentBlock();
     if (!item && lastImage) item = find('i', lastImage);
     if (!item) { toast('Click inside a block (or an image) first.'); return; }
-    if (item.type === 't' || item.type === 'b') { item.el.innerHTML = item.origHtml; item.layout = null; applyLayout(item); }
+    if (item.type === 't' || item.type === 'b') { item.el.innerHTML = item.origHtml; item.fontSize = null; item.layout = null; applyLayout(item); }
     if (item.type === 'i') { item.el.setAttribute('src', item.origSrc); item.el.setAttribute('alt', item.origAlt); }
     markDirty(item);
     toast('Block reset. Click Save to keep it.');
@@ -536,7 +547,7 @@
       var scope = changes[item.scope] || (changes[item.scope] = {});
       var val;
       if (item.type === 't' || item.type === 'b') {
-        val = item.el.innerHTML === item.origHtml && !item.layout ? null : { o: item.orig, h: item.el.innerHTML, layout: item.layout };
+        val = item.el.innerHTML === item.origHtml && !item.layout && !item.fontSize ? null : { o: item.orig, h: item.el.innerHTML, fontSize: item.fontSize, layout: item.layout };
       } else if (item.type === 'i') {
         var src = item.el.getAttribute('src') || '';
         val = src === item.origSrc ? null : { o: item.orig, s: src, alt: item.el.getAttribute('alt') || '' };
@@ -544,7 +555,7 @@
         var href = item.el.getAttribute('href') || '';
         val = href === item.origHref ? null : { o: item.orig, href: href };
       }
-      if (item.type === 'b') { val = { o: item.orig, h: item.el.innerHTML, layout: item.layout, section: item.section, template: item.template }; if (item.deleted) val = null; }
+      if (item.type === 'b') { val = { o: item.orig, h: item.el.innerHTML, fontSize: item.fontSize, layout: item.layout, section: item.section, template: item.template }; if (item.deleted) val = null; }
       scope[item.key] = val;
     });
     var btn = bar.querySelector('[data-act="save"]');

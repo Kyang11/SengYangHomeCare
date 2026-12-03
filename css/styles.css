@@ -1579,3 +1579,9 @@ img[data-media="logo"] { visibility: hidden; }
 .cms-template-callout { background: #e4edf8; }.cms-template-button { background: transparent; padding: 8px; }
 .cms-template-panel { position: fixed; right: 16px; top: 140px; z-index: 11999; width: min(300px,calc(100vw - 32px)); max-height: 60vh; overflow: auto; background: #fff; color: #18263a; border: 1px solid #9aacbf; border-radius: 12px; padding: 16px; font: 14px/1.5 system-ui; box-shadow: 0 8px 32px #0004; }
 .cms-template-panel[hidden] { display:none; }.cms-template-panel p { color:#46566d; }.cms-template-panel select { width:100%; padding:8px; }.cms-template-panel button { display:block; width:100%; padding:12px; margin-top:8px; border:1px solid #9aacbf; border-radius:8px; background:#142b4a; color:#fff; cursor:grab; }
+
+.cms-custom-font { font-size: var(--box-font-size) !important; }
+.cms-custom-font .btn { font-size: inherit !important; }
+.cms-layout-tools { flex-wrap: wrap; align-items: center; max-width: calc(100vw - 8px); }
+.cms-layout-tools label { display: flex; align-items: center; gap: 4px; color: #fff; font: 12px system-ui; white-space: nowrap; }
+.cms-layout-tools input { width: 72px; padding: 6px; border: 1px solid #bcd9ff; border-radius: 4px; background: #fff; color: #142b4a; font: 14px system-ui; }
