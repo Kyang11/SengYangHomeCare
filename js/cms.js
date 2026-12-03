@@ -35,7 +35,7 @@
   var bar = null;
   var lastImage = null;
   var fileInput = null;
-  var layoutTools, layoutItem;
+  var layoutTools, layoutItem, layoutCorner;
   function applyLayout(item) {
     var el = item.el, l = item.layout;
     el.classList.toggle('cms-custom-layout', !!l);
@@ -49,9 +49,18 @@
     layoutTools.setAttribute('data-no-edit', '');
     layoutTools.innerHTML = '<button type="button" data-mode="move">Move</button><button type="button" data-mode="resize">Resize</button><button type="button" data-mode="reset">Reset size / position</button>';
     document.body.appendChild(layoutTools);
+    layoutCorner = document.createElement('button');
+    layoutCorner.type = 'button'; layoutCorner.className = 'cms-layout-corner';
+    layoutCorner.dataset.mode = 'resize'; layoutCorner.hidden = true;
+    layoutCorner.setAttribute('aria-label', 'Drag bottom-right corner to resize');
+    layoutCorner.setAttribute('data-no-edit', ''); layoutCorner.textContent = '\u2198';
+    document.body.appendChild(layoutCorner);
     function position() {
-      if (!layoutItem || layoutTools.hidden) return;
+      layoutCorner.hidden = !layoutItem || layoutTools.hidden;
+      if (layoutCorner.hidden) return;
       var r = layoutItem.el.getBoundingClientRect();
+      layoutCorner.style.left = (r.right - 12) + 'px';
+      layoutCorner.style.top = (r.bottom - 12) + 'px';
       layoutTools.style.left = Math.max(4, Math.min(innerWidth - 260, r.left)) + 'px';
       layoutTools.style.top = Math.max(4, Math.min(innerHeight - 45, r.top - 40)) + 'px';
     }
@@ -66,11 +75,11 @@
       layoutItem.layout = l; applyLayout(layoutItem); markDirty(layoutItem); position();
     }
     document.addEventListener('click', function (e) {
-      if (!editing || e.target.closest('.cms-layout-tools,.cms-bar')) return;
+      if (!editing || e.target.closest('.cms-layout-tools,.cms-layout-corner,.cms-bar')) return;
       var el = e.target.closest('[data-cms-t]'); layoutItem = el ? find('t', el) : null;
       layoutTools.hidden = !layoutItem; position();
     });
-    layoutTools.querySelectorAll('button').forEach(function (button) {
+    Array.from(layoutTools.querySelectorAll('button')).concat(layoutCorner).forEach(function (button) {
       var mode = button.dataset.mode;
       button.title = mode === 'reset' ? 'Restore original size and position' : 'Drag, or use arrow keys (Shift for larger steps)';
       button.onpointerdown = function (e) {
@@ -85,6 +94,7 @@
         e.preventDefault(); var step = e.shiftKey ? 20 : 5;
         change(mode, e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0, e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0, current());
       };
+      if (mode === 'resize' && button !== layoutCorner) button.onclick = function () { position(); layoutCorner.focus(); toast('Drag the bottom-right corner to resize, then click Save.'); };
       if (mode === 'reset') button.onclick = function () { if (layoutItem) { layoutItem.layout = null; applyLayout(layoutItem); markDirty(layoutItem); position(); } };
     });
     window.addEventListener('scroll', position, true); window.addEventListener('resize', position);
@@ -302,6 +312,7 @@
     setEditParam(false);
     root.classList.remove('cms-editing');
     if (layoutTools) layoutTools.hidden = true;
+    if (layoutCorner) layoutCorner.hidden = true;
     registry.forEach(function (item) {
       if (item.type !== 't') return;
       item.el.removeAttribute('contenteditable');

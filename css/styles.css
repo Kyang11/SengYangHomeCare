@@ -1568,3 +1568,8 @@ img[data-media="logo"] { visibility: hidden; }
 .cms-layout-tools button { background: #fff; color: #142b4a; border: 0; border-radius: 4px; padding: 7px; font: 12px system-ui; touch-action: none; cursor: grab; }
 .cms-layout-tools button:focus-visible { outline: 3px solid #ffcc55; }
 @media(max-width: 720px) { .cms-custom-layout { left: 0; top: 0; width: 100% !important; min-height: 0; } .cms-editing .cms-custom-layout { left: var(--box-x); top: var(--box-y); width: var(--box-width) !important; min-height: var(--box-height); } }
+
+.cms-custom-layout { flex-shrink: 0; }
+.cms-layout-corner { display: none; }
+.cms-editing .cms-layout-corner:not([hidden]) { display: block; position: fixed; z-index: 12001; width: 26px; height: 26px; padding: 0; border: 2px solid white; border-radius: 5px; background: #2459c4; color: white; box-shadow: 0 1px 6px #0006; cursor: nwse-resize; touch-action: none; font: bold 20px/22px system-ui; }
+.cms-layout-corner:focus-visible { outline: 3px solid #ffcc55; outline-offset: 3px; }
