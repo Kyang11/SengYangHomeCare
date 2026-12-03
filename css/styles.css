@@ -1573,3 +1573,9 @@ img[data-media="logo"] { visibility: hidden; }
 .cms-layout-corner { display: none; }
 .cms-editing .cms-layout-corner:not([hidden]) { display: block; position: fixed; z-index: 12001; width: 26px; height: 26px; padding: 0; border: 2px solid white; border-radius: 5px; background: #2459c4; color: white; box-shadow: 0 1px 6px #0006; cursor: nwse-resize; touch-action: none; font: bold 20px/22px system-ui; }
 .cms-layout-corner:focus-visible { outline: 3px solid #ffcc55; outline-offset: 3px; }
+
+.cms-template { padding: 24px; margin: 20px 0; max-width: 100%; color: #18263a; background: #fff; border-radius: 16px; overflow-wrap: anywhere; }
+.cms-template strong { font-size: 1.4em; }.cms-template-card { box-shadow: 0 8px 28px #142b4a22; border: 1px solid #cad8eb; }
+.cms-template-callout { background: #e4edf8; }.cms-template-button { background: transparent; padding: 8px; }
+.cms-template-panel { position: fixed; right: 16px; top: 140px; z-index: 11999; width: min(300px,calc(100vw - 32px)); max-height: 60vh; overflow: auto; background: #fff; color: #18263a; border: 1px solid #9aacbf; border-radius: 12px; padding: 16px; font: 14px/1.5 system-ui; box-shadow: 0 8px 32px #0004; }
+.cms-template-panel[hidden] { display:none; }.cms-template-panel p { color:#46566d; }.cms-template-panel select { width:100%; padding:8px; }.cms-template-panel button { display:block; width:100%; padding:12px; margin-top:8px; border:1px solid #9aacbf; border-radius:8px; background:#142b4a; color:#fff; cursor:grab; }

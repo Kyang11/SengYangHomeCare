@@ -12,3 +12,14 @@ test('layout saves retain text and validate numeric dimensions', () => {
   applyChanges(content, { index: { 't:0': null } });
   assert.equal(content.pages.index['t:0'], undefined);
 });
+
+test('inserted templates save sanitized text and reject unsafe section values', () => {
+  const content = { pages: {} };
+  applyChanges(content, { index: { 'b:10': { o: 'template', h: '<strong>New card</strong><script>bad()</script>', template: 'card', section: 1 } } });
+  assert.equal(content.pages.index['b:10'].h, '<strong>New card</strong>');
+  assert.equal(content.pages.index['b:10'].section, 1);
+  applyChanges(content, { index: { 'b:11': { o: 'template', h: 'Bad', template: 'script', section: -1 } } });
+  assert.equal(content.pages.index['b:11'], undefined);
+  applyChanges(content, { index: { 'b:10': null } });
+  assert.equal(content.pages.index, undefined);
+});

@@ -71,7 +71,7 @@ function str(v) { return typeof v === 'string' ? v.slice(0, MAX_FIELD) : ''; }
 function cleanEntry(key, e) {
   if (!e || typeof e !== 'object') return null;
   const type = key.split(':')[0];
-  if (type === 't') {
+  if (type === 't' || type === 'b') {
     const out = { o: str(e.o), h: cleanHtml(e.h) };
     if (e.layout && typeof e.layout === 'object') {
       const l = e.layout;
@@ -79,6 +79,10 @@ function cleanEntry(key, e) {
         x: Math.max(-2000, Math.min(2000, l.x)), y: Math.max(-2000, Math.min(2000, l.y)),
         width: Math.max(5, Math.min(100, l.width)), height: Math.max(24, Math.min(2000, l.height))
       };
+    }
+    if (type === 'b') {
+      if (!Number.isInteger(e.section) || e.section < 0 || e.section > 99 || !['text','button','card','callout'].includes(e.template)) return null;
+      out.section = e.section; out.template = e.template;
     }
     return out;
   }
@@ -94,7 +98,7 @@ function cleanEntry(key, e) {
 }
 
 const SCOPE_RE = /^[a-z0-9_-]{1,40}$/i;
-const KEY_RE = /^[tia]:\d{1,4}$/;
+const KEY_RE = /^[tiab]:\d{1,4}$/;
 
 // changes = { scope: { key: entry | null } }  (null = reset to original)
 function applyChanges(content, changes) {

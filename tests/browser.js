@@ -46,6 +46,14 @@ async function main() {
     await page.waitForFunction(() => document.getElementById('mediaMessage').textContent.includes('Media saved'));
     await page.screenshot({ path: path.join(artifacts, 'admin-media.png'), fullPage: true });
     await page.goto(base + '/index.html?edit=1'); await page.locator('h1[contenteditable=true]').waitFor();
+    await page.locator('[data-act=templates]').click();
+    await page.getByRole('button', { name: 'Card template', exact: true }).click();
+    const inserted = page.locator('.cms-template-card');
+    await inserted.fill('Template edited and saved.');
+    await inserted.click();
+    await page.locator('.cms-layout-corner').focus();
+    await page.locator('.cms-layout-corner').press('ArrowDown');
+    await page.locator('.cms-template-panel [data-close]').click();
     await page.locator('h1').fill('Sample care, edited in the browser.');
     await page.locator('.logo-text').first().fill('Seng Yang Home Care · Edited sample');
     await page.locator('.site-footer .foot-blurb').fill('Sample shared footer edited from admin.');
@@ -53,6 +61,9 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('[data-act=save]').disabled);
     const visitor = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); const publicPage = await visitor.newPage();
     await publicPage.goto(base + '/index.html'); await publicPage.waitForFunction(() => document.querySelector('h1').textContent.includes('edited in the browser'));
+    await publicPage.locator('.cms-template-card').waitFor();
+    assert.equal(await publicPage.locator('.cms-template-card').textContent(), 'Template edited and saved.');
+    assert.equal(await publicPage.locator('.cms-template-card').evaluate(el => el.classList.contains('cms-custom-layout')), true);
     assert.equal(await publicPage.locator('[data-media=logo]').first().getAttribute('alt'), 'Sample uploaded logo');
     await publicPage.goto(base + '/about.html'); await publicPage.waitForFunction(() => document.querySelector('.foot-blurb').textContent.includes('edited from admin'));
     assert.match(await publicPage.locator('.logo-text').first().textContent(), /Edited sample/);

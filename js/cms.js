@@ -35,6 +35,51 @@
   var bar = null;
   var lastImage = null;
   var fileInput = null;
+  var templatePanel;
+  var templateContent = {
+    text: '<strong>Your heading</strong><br>Add your text here. Click to edit this text box.',
+    button: '<a href="contact.html" class="btn btn-primary">Contact our team</a>',
+    card: '<strong>Care that feels personal</strong><br>Describe a service, benefit, or member of your team.',
+    callout: '<strong>Ready to get started?</strong><br>Tell visitors what they can do next.<br><a href="contact.html" class="btn btn-primary">Get in touch</a>'
+  };
+  function createTemplate(kind, section, key, entry) {
+    var host = document.querySelectorAll('main > section')[section];
+    if (!host || !templateContent[kind]) return;
+    var el = document.createElement('div'); el.className = 'cms-template cms-template-' + kind;
+    el.innerHTML = entry ? entry.h : templateContent[kind];
+    var container = host.querySelector('.container') || host; container.appendChild(el);
+    var item = { type: 'b', el: el, scope: page, key: key, orig: 'template', origHtml: templateContent[kind], template: kind, section: section, layout: entry && entry.layout };
+    add(item); applyLayout(item);
+    if (editing) { el.contentEditable = 'true'; el.setAttribute('data-cms-t', ''); }
+    if (!entry) { markDirty(item); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    return item;
+  }
+  function addTemplate(kind, section) {
+    var key;
+    do { key = 'b:' + Math.floor(Math.random() * 10000); } while (registry.some(function (i) { return i.key === key; }));
+    createTemplate(kind, section, key);
+    toast('Template added. Edit its text, drag or resize it, then Save.');
+  }
+  function openTemplates() {
+    if (!templatePanel) {
+      templatePanel = document.createElement('aside'); templatePanel.className = 'cms-template-panel'; templatePanel.setAttribute('data-no-edit', '');
+      templatePanel.innerHTML = '<strong>Drag a template onto a section</strong><p>Or choose a section and click a template.</p><label>Target section <select aria-label="Template target section"></select></label><div class="cms-template-list"></div><button type="button" data-remove>Remove selected template</button><button type="button" data-close>Close</button>';
+      var select = templatePanel.querySelector('select');
+      document.querySelectorAll('main > section').forEach(function (section, i) { var option = document.createElement('option'); option.value = i; var heading = section.querySelector('h1,h2'); option.textContent = heading ? heading.textContent.slice(0,65) : 'Section ' + (i+1); select.appendChild(option); });
+      Object.keys(templateContent).forEach(function (kind) {
+        var b = document.createElement('button'); b.type = 'button'; b.draggable = true; b.textContent = kind.charAt(0).toUpperCase() + kind.slice(1) + ' template';
+        b.ondragstart = function (event) { event.dataTransfer.setData('application/x-site-template', kind); event.dataTransfer.effectAllowed = 'copy'; };
+        b.onclick = function () { addTemplate(kind, Number(select.value)); };
+        templatePanel.querySelector('.cms-template-list').appendChild(b);
+      });
+      templatePanel.querySelector('[data-close]').onclick = function () { templatePanel.hidden = true; };
+      templatePanel.querySelector('[data-remove]').onclick = function () { if (!layoutItem || layoutItem.type !== 'b') { toast('Select an added template first.'); return; } layoutItem.deleted = true; layoutItem.el.remove(); markDirty(layoutItem); layoutTools.hidden = true; layoutCorner.hidden = true; toast('Template removed. Click Save.'); };
+      document.body.appendChild(templatePanel);
+    }
+    templatePanel.hidden = false;
+  }
+
+
   var layoutTools, layoutItem, layoutCorner;
   function applyLayout(item) {
     var el = item.el, l = item.layout;
@@ -75,8 +120,8 @@
       layoutItem.layout = l; applyLayout(layoutItem); markDirty(layoutItem); position();
     }
     document.addEventListener('click', function (e) {
-      if (!editing || e.target.closest('.cms-layout-tools,.cms-layout-corner,.cms-bar')) return;
-      var el = e.target.closest('[data-cms-t]'); layoutItem = el ? find('t', el) : null;
+      if (!editing || e.target.closest('.cms-layout-tools,.cms-layout-corner,.cms-template-panel,.cms-bar')) return;
+      var el = e.target.closest('[data-cms-t]'); layoutItem = el ? (find('t', el) || find('b', el)) : null;
       layoutTools.hidden = !layoutItem; position();
     });
     Array.from(layoutTools.querySelectorAll('button')).concat(layoutCorner).forEach(function (button) {
@@ -179,10 +224,11 @@
   /* ── Apply saved content ── */
   function apply(content) {
     var pages = (content && content.pages) || {};
+    Object.keys(pages[page] || {}).forEach(function (key) { var entry = pages[page][key]; if (/^b:/.test(key) && !registry.some(function (i) { return i.scope === page && i.key === key; })) createTemplate(entry.template, entry.section, key, entry); });
     registry.forEach(function (item) {
       var e = (pages[item.scope] || {})[item.key];
       if (!e || e.o !== item.orig) return; // missing or stale
-      if (item.type === 't' && typeof e.h === 'string') { item.el.innerHTML = e.h; item.layout = e.layout || null; applyLayout(item); }
+      if ((item.type === 't' || item.type === 'b') && typeof e.h === 'string') { item.el.innerHTML = e.h; item.layout = e.layout || null; applyLayout(item); }
       if (item.type === 'i' && e.s) { item.el.src = e.s; if (e.alt) item.el.alt = e.alt; }
       if (item.type === 'a' && e.href) item.el.setAttribute('href', e.href);
     });
@@ -242,6 +288,7 @@
       '<button type="button" data-act="bold" data-edit-only title="Bold (Ctrl+B)"><b>B</b></button>' +
       '<button type="button" data-act="italic" data-edit-only title="Italic (Ctrl+I)"><i>I</i></button>' +
       '<button type="button" data-act="link" data-edit-only title="Add or change a link">Link</button>' +
+      '<button type="button" data-act="templates" data-edit-only>Templates</button>' +
       '<button type="button" data-act="image" data-edit-only title="Replace the selected image, or insert one at the cursor">Image</button>' +
       '<button type="button" data-act="reset" data-edit-only title="Put the selected block back to the original">Reset block</button>' +
       '<span class="cms-sep" data-edit-only></span>' +
@@ -262,6 +309,7 @@
       else if (act === 'italic') document.execCommand('italic');
       else if (act === 'link') editLink();
       else if (act === 'image') pickImage();
+      else if (act === 'templates') openTemplates();
       else if (act === 'reset') resetBlock();
       else if (act === 'save') save();
       else if (act === 'done') stopEditing();
@@ -298,7 +346,7 @@
     setEditParam(true);
     root.classList.add('cms-editing');
     registry.forEach(function (item) {
-      if (item.type !== 't') return;
+      if (item.type !== 't' && item.type !== 'b') return;
       item.el.setAttribute('contenteditable', 'true');
       item.el.setAttribute('data-cms-t', '');
       item.el.setAttribute('spellcheck', 'true');
@@ -313,8 +361,9 @@
     root.classList.remove('cms-editing');
     if (layoutTools) layoutTools.hidden = true;
     if (layoutCorner) layoutCorner.hidden = true;
+    if (templatePanel) templatePanel.hidden = true;
     registry.forEach(function (item) {
-      if (item.type !== 't') return;
+      if (item.type !== 't' && item.type !== 'b') return;
       item.el.removeAttribute('contenteditable');
       item.el.removeAttribute('data-cms-t');
       item.el.removeAttribute('spellcheck');
@@ -330,14 +379,14 @@
     var el = node && node.closest ? node.closest('[data-cms-t]') : null;
     if (!el && document.activeElement && document.activeElement.hasAttribute &&
         document.activeElement.hasAttribute('data-cms-t')) el = document.activeElement;
-    return el ? find('t', el) : null;
+    return el ? (find('t', el) || find('b', el)) : null;
   }
 
   function resetBlock() {
     var item = currentBlock();
     if (!item && lastImage) item = find('i', lastImage);
     if (!item) { toast('Click inside a block (or an image) first.'); return; }
-    if (item.type === 't') { item.el.innerHTML = item.origHtml; item.layout = null; applyLayout(item); }
+    if (item.type === 't' || item.type === 'b') { item.el.innerHTML = item.origHtml; item.layout = null; applyLayout(item); }
     if (item.type === 'i') { item.el.setAttribute('src', item.origSrc); item.el.setAttribute('alt', item.origAlt); }
     markDirty(item);
     toast('Block reset. Click Save to keep it.');
@@ -455,7 +504,7 @@
         if (item) markDirty(item);
         else {
           var parent = target.closest('[data-cms-t]');
-          if (parent) markDirty(find('t', parent));
+          if (parent) markDirty(find('t', parent) || find('b', parent));
         }
       } else if (insert) {
         var alt = prompt('Short description of the image (for screen readers):', '') || '';
@@ -486,7 +535,7 @@
     dirty.forEach(function (item) {
       var scope = changes[item.scope] || (changes[item.scope] = {});
       var val;
-      if (item.type === 't') {
+      if (item.type === 't' || item.type === 'b') {
         val = item.el.innerHTML === item.origHtml && !item.layout ? null : { o: item.orig, h: item.el.innerHTML, layout: item.layout };
       } else if (item.type === 'i') {
         var src = item.el.getAttribute('src') || '';
@@ -495,6 +544,7 @@
         var href = item.el.getAttribute('href') || '';
         val = href === item.origHref ? null : { o: item.orig, href: href };
       }
+      if (item.type === 'b') { val = { o: item.orig, h: item.el.innerHTML, layout: item.layout, section: item.section, template: item.template }; if (item.deleted) val = null; }
       scope[item.key] = val;
     });
     var btn = bar.querySelector('[data-act="save"]');
@@ -530,7 +580,7 @@
     document.addEventListener('input', function (e) {
       if (!editing) return;
       var el = e.target.closest && e.target.closest('[data-cms-t]');
-      if (el) markDirty(find('t', el));
+      if (el) markDirty(find('t', el) || find('b', el));
     });
 
     // In edit mode, clicking links edits them instead of navigating; clicking images selects them.
@@ -613,6 +663,10 @@
       injectStyles();
       buildBar();
       initLayoutTools();
+      document.querySelectorAll('main > section').forEach(function (section, i) {
+        section.addEventListener('dragover', function (event) { if (editing && Array.from(event.dataTransfer.types).includes('application/x-site-template')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
+        section.addEventListener('drop', function (event) { var kind = event.dataTransfer.getData('application/x-site-template'); if (!editing || !templateContent[kind]) return; event.preventDefault(); addTemplate(kind, i); });
+      });
       wireEvents();
       // Editors always see the newest saved version.
       return contentReady.then(function () { return loadContent(true).catch(function () {}); }).then(function () {
