@@ -35,6 +35,62 @@
   var bar = null;
   var lastImage = null;
   var fileInput = null;
+  var layoutTools, layoutItem;
+  function applyLayout(item) {
+    var el = item.el, l = item.layout;
+    el.classList.toggle('cms-custom-layout', !!l);
+    ['x','y','width','height'].forEach(function (key) {
+      var prop = '--box-' + key;
+      if (l) el.style.setProperty(prop, l[key] + (key === 'width' ? '%' : 'px')); else el.style.removeProperty(prop);
+    });
+  }
+  function initLayoutTools() {
+    layoutTools = document.createElement('div'); layoutTools.className = 'cms-layout-tools'; layoutTools.hidden = true;
+    layoutTools.setAttribute('data-no-edit', '');
+    layoutTools.innerHTML = '<button type="button" data-mode="move">Move</button><button type="button" data-mode="resize">Resize</button><button type="button" data-mode="reset">Reset size / position</button>';
+    document.body.appendChild(layoutTools);
+    function position() {
+      if (!layoutItem || layoutTools.hidden) return;
+      var r = layoutItem.el.getBoundingClientRect();
+      layoutTools.style.left = Math.max(4, Math.min(innerWidth - 260, r.left)) + 'px';
+      layoutTools.style.top = Math.max(4, Math.min(innerHeight - 45, r.top - 40)) + 'px';
+    }
+    function current() {
+      var r = layoutItem.el.getBoundingClientRect(), p = layoutItem.el.parentElement.getBoundingClientRect();
+      return layoutItem.layout || { x: 0, y: 0, width: Math.min(100, r.width / Math.max(1, p.width) * 100), height: r.height };
+    }
+    function change(mode, dx, dy, base) {
+      var l = Object.assign({}, base), p = layoutItem.el.parentElement.getBoundingClientRect();
+      if (mode === 'move') { l.x = Math.max(-2000, Math.min(2000, base.x + dx)); l.y = Math.max(-2000, Math.min(2000, base.y + dy)); }
+      else { l.width = Math.max(5, Math.min(100, base.width + dx / Math.max(1, p.width) * 100)); l.height = Math.max(24, Math.min(2000, base.height + dy)); }
+      layoutItem.layout = l; applyLayout(layoutItem); markDirty(layoutItem); position();
+    }
+    document.addEventListener('click', function (e) {
+      if (!editing || e.target.closest('.cms-layout-tools,.cms-bar')) return;
+      var el = e.target.closest('[data-cms-t]'); layoutItem = el ? find('t', el) : null;
+      layoutTools.hidden = !layoutItem; position();
+    });
+    layoutTools.querySelectorAll('button').forEach(function (button) {
+      var mode = button.dataset.mode;
+      button.title = mode === 'reset' ? 'Restore original size and position' : 'Drag, or use arrow keys (Shift for larger steps)';
+      button.onpointerdown = function (e) {
+        if (!layoutItem || mode === 'reset') return;
+        e.preventDefault(); button.setPointerCapture(e.pointerId);
+        var base = current(), x = e.clientX, y = e.clientY;
+        button.onpointermove = function (event) { change(mode, event.clientX - x, event.clientY - y, base); };
+        button.onpointerup = button.onpointercancel = function () { button.onpointermove = null; };
+      };
+      button.onkeydown = function (e) {
+        if (!layoutItem || mode === 'reset' || !/^Arrow/.test(e.key)) return;
+        e.preventDefault(); var step = e.shiftKey ? 20 : 5;
+        change(mode, e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0, e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0, current());
+      };
+      if (mode === 'reset') button.onclick = function () { if (layoutItem) { layoutItem.layout = null; applyLayout(layoutItem); markDirty(layoutItem); position(); } };
+    });
+    window.addEventListener('scroll', position, true); window.addEventListener('resize', position);
+  }
+
+
 
   /* ── Helpers ── */
   function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
