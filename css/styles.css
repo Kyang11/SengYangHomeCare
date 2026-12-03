@@ -1560,3 +1560,11 @@ em { font-style: italic; color: var(--coral); }
 
 /* Never paint the sample logo while the saved business logo is loading. */
 img[data-media="logo"] { visibility: hidden; }
+
+/* Layout controls remain outside editable text and never appear to visitors. */
+.cms-custom-layout { position: relative; left: var(--box-x); top: var(--box-y); width: var(--box-width) !important; min-height: var(--box-height); max-width: 100%; display: block; box-sizing: border-box; }
+.cms-layout-tools { position: fixed; z-index: 12000; display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: #142b4a; box-shadow: 0 3px 12px #0004; }
+.cms-layout-tools[hidden] { display: none; }
+.cms-layout-tools button { background: #fff; color: #142b4a; border: 0; border-radius: 4px; padding: 7px; font: 12px system-ui; touch-action: none; cursor: grab; }
+.cms-layout-tools button:focus-visible { outline: 3px solid #ffcc55; }
+@media(max-width: 720px) { .cms-custom-layout { left: 0; top: 0; width: 100% !important; min-height: 0; } .cms-editing .cms-custom-layout { left: var(--box-x); top: var(--box-y); width: var(--box-width) !important; min-height: var(--box-height); } }

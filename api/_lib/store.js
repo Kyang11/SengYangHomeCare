@@ -71,7 +71,17 @@ function str(v) { return typeof v === 'string' ? v.slice(0, MAX_FIELD) : ''; }
 function cleanEntry(key, e) {
   if (!e || typeof e !== 'object') return null;
   const type = key.split(':')[0];
-  if (type === 't') return { o: str(e.o), h: cleanHtml(e.h) };
+  if (type === 't') {
+    const out = { o: str(e.o), h: cleanHtml(e.h) };
+    if (e.layout && typeof e.layout === 'object') {
+      const l = e.layout;
+      if ([l.x, l.y, l.width, l.height].every(Number.isFinite)) out.layout = {
+        x: Math.max(-2000, Math.min(2000, l.x)), y: Math.max(-2000, Math.min(2000, l.y)),
+        width: Math.max(5, Math.min(100, l.width)), height: Math.max(24, Math.min(2000, l.height))
+      };
+    }
+    return out;
+  }
   if (type === 'i') {
     const s = cleanUrl(e.s, true);
     return s ? { o: str(e.o), s, alt: str(e.alt).slice(0, 300) } : null;

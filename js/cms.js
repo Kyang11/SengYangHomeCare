@@ -116,7 +116,7 @@
     registry.forEach(function (item) {
       var e = (pages[item.scope] || {})[item.key];
       if (!e || e.o !== item.orig) return; // missing or stale
-      if (item.type === 't' && typeof e.h === 'string') item.el.innerHTML = e.h;
+      if (item.type === 't' && typeof e.h === 'string') { item.el.innerHTML = e.h; item.layout = e.layout || null; applyLayout(item); }
       if (item.type === 'i' && e.s) { item.el.src = e.s; if (e.alt) item.el.alt = e.alt; }
       if (item.type === 'a' && e.href) item.el.setAttribute('href', e.href);
     });
@@ -245,6 +245,7 @@
     editing = false;
     setEditParam(false);
     root.classList.remove('cms-editing');
+    if (layoutTools) layoutTools.hidden = true;
     registry.forEach(function (item) {
       if (item.type !== 't') return;
       item.el.removeAttribute('contenteditable');
@@ -269,7 +270,7 @@
     var item = currentBlock();
     if (!item && lastImage) item = find('i', lastImage);
     if (!item) { toast('Click inside a block (or an image) first.'); return; }
-    if (item.type === 't') item.el.innerHTML = item.origHtml;
+    if (item.type === 't') { item.el.innerHTML = item.origHtml; item.layout = null; applyLayout(item); }
     if (item.type === 'i') { item.el.setAttribute('src', item.origSrc); item.el.setAttribute('alt', item.origAlt); }
     markDirty(item);
     toast('Block reset. Click Save to keep it.');
@@ -419,7 +420,7 @@
       var scope = changes[item.scope] || (changes[item.scope] = {});
       var val;
       if (item.type === 't') {
-        val = item.el.innerHTML === item.origHtml ? null : { o: item.orig, h: item.el.innerHTML };
+        val = item.el.innerHTML === item.origHtml && !item.layout ? null : { o: item.orig, h: item.el.innerHTML, layout: item.layout };
       } else if (item.type === 'i') {
         var src = item.el.getAttribute('src') || '';
         val = src === item.origSrc ? null : { o: item.orig, s: src, alt: item.el.getAttribute('alt') || '' };
@@ -544,6 +545,7 @@
       if (me.role !== 'admin' && me.role !== 'editor') return;
       injectStyles();
       buildBar();
+      initLayoutTools();
       wireEvents();
       // Editors always see the newest saved version.
       return contentReady.then(function () { return loadContent(true).catch(function () {}); }).then(function () {
